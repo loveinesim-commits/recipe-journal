@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>暖食手账 · 本地食谱本</title>
+  <style>
+    :root {
+      --bg: #faf6f0;
+      --paper: #fffdf9;
+      --paper-2: #f5efe6;
+      --ink: #3e322c;
+      --muted: #7d6b61;
+      --terracotta: #c86d51;
+      --terracotta-dark: #a9553c;
+      --sage: #6b8e7b;
+      --tape: rgba(235, 198, 122, 0.55);
+      --line: #e4d8c8;
+      --shadow: 0 8px 24px rgba(62, 50, 44, 0.08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Serif SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(200, 109, 81, 0.07), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(107, 142, 123, 0.08), transparent 38%),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      padding: 20px 14px 64px;
+    }
+
+    .app {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    header.topbar {
+      position: relative;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    header.topbar::before {
+      content: "";
+      position: absolute;
+      top: -10px;
+      left: 36px;
+      width: 96px;
+      height: 22px;
+      background: var(--tape);
+      transform: rotate(-2.5deg);
+      border-radius: 3px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, .btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover, .btn:hover {
+      background: var(--paper-2);
+      border-color: #d2c1ab;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--terracotta);
+      border-color: var(--terracotta);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: var(--terracotta-dark);
+      border-color: var(--terracotta-dark);
+    }
+
+    .btn-sage {
+      background: rgba(107, 142, 123, 0.14);
+      border-color: rgba(107, 142, 123, 0.45);
+      color: #365243;
+      font-weight: 600;
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: #e2b4a8;
+      color: #9e3f28;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    .toolbar input, .toolbar select {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--ink);
+      font-size: 0.92rem;
+    }
+
+    .toolbar input { flex: 1 1 220px; }
+
+    .shelf {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      position: relative;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px rgba(62, 50, 44, 0.12);
+    }
+
+    .card-cover {
+      height: 168px;
+      background: var(--paper-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      overflow: hidden;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .card-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .card-body { padding: 14px 16px 16px; }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .card h3 { margin: 0; font-size: 1.08rem; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(200, 109, 81, 0.13);
+      color: var(--terracotta-dark);
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .tag {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--paper-2);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .card-meta {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.9fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+
+    .sheet {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .sheet h2 { margin: 0 0 8px; font-size: 1.35rem; }
+    .dashed-divider {
+      border: 0;
+      border-top: 1.5px dashed var(--line);
+      margin: 16px 0;
+    }
+
+    .photo-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .photo-strip img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+
+    .pre-text {
+      white-space: pre-wrap;
+      background: var(--paper-2);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.93rem;
+      border-left: 3px solid var(--sage);
+    }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .version-item {
+      border: 1px solid var(--line);
+      background: var(--paper-2);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+    }
+
+    .version-item.active {
+      border-color: var(--terracotta);
+      background: #fff8f2;
+    }
+
+    .version-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 34, 28, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      overflow: auto;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 20px 48px rgba(38, 28, 22, 0.25);
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      background: var(--paper-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+      color: var(--ink);
+      font-family: inherit;
+    }
+    .field textarea { min-height: 86px; resize: vertical; }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .status-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--paper);
+      border: 1.5px dashed var(--line);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>📖 暖食手账</h1>
+        <p>仅本地保存 · 每次试做都能沉淀新配方</p>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="btnNewRecipe">+ 新建食谱</button>
+        <button id="btnExport">导出备份</button>
+        <button id="btnImport">导入备份</button>
+        <input type="file" id="importFile" accept="application/json" hidden />
+      </div>
+    </header>
+
+    <div id="viewShelf">
+      <div class="toolbar">
+        <input type="search" id="searchInput" placeholder="搜索菜名、食材、标签…" />
+        <select id="categoryFilter">
+          <option value="">全部分类</option>
+          <option value="家常菜">家常菜</option>
+          <option value="烘焙甜点">烘焙甜点</option>
+          <option value="汤羹饮品">汤羹饮品</option>
+          <option value="面食主食">面食主食</option>
+          <option value="其他">其他</option>
+        </select>
+        <span class="status-note" id="storageInfo"></span>
+      </div>
+      <div class="shelf" id="shelfGrid"></div>
+    </div>
+
+    <div id="viewDetail" style="display:none;">
+      <div class="toolbar">
+        <button id="btnBackShelf">← 返回书架</button>
+        <button class="btn-sage" id="btnIterateVersion">✍️ 记录试做并生成新版本</button>
+        <button id="btnEditCurrentVersion">微调当前版本</button>
+        <button class="btn-danger" id="btnDeleteRecipe">删除食谱</button>
+      </div>
+      <div class="detail-grid" id="detailContainer"></div>
+    </div>
+  </div>
+
+  <!-- 新建 / 迭代 / 编辑弹窗 -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h3 id="modalTitle" style="margin:0 0 14px;">新建食谱</h3>
+      <form id="recipeForm">
+        <div class="field" id="titleField">
+          <label>菜名</label>
+          <input type="text" id="fTitle" required placeholder="例如：焦糖巴斯克蛋糕" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" id="metaRow">
+          <div class="field">
+            <label>分类</label>
+            <select id="fCategory">
+              <option value="家常菜">家常菜</option>
+              <option value="烘焙甜点">烘焙甜点</option>
+              <option value="汤羹饮品">汤羹饮品</option>
+              <option value="面食主食">面食主食</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>标签（空格或逗号分隔）</label>
+            <input type="text" id="fTags" placeholder="快手, 减糖, 空气炸锅" />
+          </div>
+        </div>
+        <div class="field" id="versionLabelField" style="display:none;">
+          <label>新版本号</label>
+          <input type="text" id="fVersionLabel" placeholder="例如：v1.1 或 v2.0（减糖版）" />
+        </div>
+        <div class="field">
+          <label>食材与比例</label>
+          <textarea id="fIngredients" required placeholder="奶油奶酪 250g&#10;细砂糖 65g&#10;鸡蛋 2个"></textarea>
+        </div>
+        <div class="field">
+          <label>做法与火候</label>
+          <textarea id="fSteps" required placeholder="1. 烤箱预热 210°C...&#10;2. 烘烤 25 分钟..."></textarea>
+        </div>
+        <div class="field">
+          <label>本次试做结果 / 翻车记录 / 调整思路</label>
+          <textarea id="fNotes" placeholder="例如：中心略流心，下次糖可再减 10g，出炉冷藏一晚更稳。"></textarea>
+        </div>
+        <div class="field">
+          <label>上传成品/过程照（自动压缩存本地）</label>
+          <input type="file" id="fPhotos" accept="image/*" multiple />
+          <div class="photo-strip" id="formPhotoPreview"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btnCancelModal">取消</button>
+          <button type="submit" class="btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const DB_NAME = "warm_recipe_journal_db";
+    const STORE_NAME = "recipes";
+    let db;
+    let recipes = [];
+    let currentRecipeId = null;
+    let activeVersionId = null;
+    let modalMode = "create"; // create | iterate | edit
+    let draftPhotos = [];
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains(STORE_NAME)) {
+            d.createObjectStore(STORE_NAME, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function getAllRecipes() {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function putRecipe(recipe) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(recipe);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function deleteRecipeById(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function uid() {
+      return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    }
+
+    function formatDate(ts) {
+      return new Date(ts).toLocaleString("zh-CN", {
+        month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    function compressImage(file, maxSide = 1080, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > height && width > maxSide) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else if (height >= width && height > maxSide) {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function seedIfEmpty() {
+      recipes = await getAllRecipes();
+      if (recipes.length > 0) return;
+      const now = Date.now();
+      const v1Id = uid();
+      const v2Id = uid();
+      const sample = {
+        id: uid(),
+        title: "减糖版巴斯克蛋糕",
+        category: "烘焙甜点",
+        tags: ["空气炸锅", "减糖", "新手友好"],
+        updatedAt: now,
+        versions: [
+          {
+            id: v1Id,
+            label: "v1.0 初次尝试",
+            createdAt: now - 86400000 * 3,
+            ingredients: "奶油奶酪 250g\n细砂糖 80g\n鸡蛋 2个\n淡奶油 120g\n玉米淀粉 10g",
+            steps: "1. 奶酪室温软化加糖打顺滑\n2. 分次加蛋与淡奶油、淀粉\n3. 200°C 烤 22 分钟",
+            notes: "偏甜，表面焦色刚好但内部偏稀。",
+            photos: []
+          },
+          {
+            id: v2Id,
+            label: "v1.1 减糖调温",
+            createdAt: now - 86400000,
+            ingredients: "奶油奶酪 250g\n细砂糖 60g\n鸡蛋 2个\n淡奶油 120g\n玉米淀粉 12g",
+            steps: "1. 奶酪室温软化加糖打顺滑\n2. 分次加蛋与淡奶油、淀粉\n3. 210°C 烤 24 分钟，冷藏过夜",
+            notes: "甜度舒服很多，切面很稳，下次可做双倍量。",
+            photos: []
+          }
+        ]
+      };
+      await putRecipe(sample);
+      recipes = [sample];
+    }
+
+    function getLatestVersion(recipe) {
+      return recipe.versions[recipe.versions.length - 1];
+    }
+
+    function renderShelf() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      const grid = document.getElementById("shelfGrid");
+
+      const filtered = recipes
+        .filter((r) => {
+          if (cat && r.category !== cat) return false;
+          if (!q) return true;
+          const latest = getLatestVersion(r);
+          const hay = [
+            r.title, r.category, ...(r.tags || []),
+            latest?.ingredients || "", latest?.notes || ""
+          ].join(" ").toLowerCase();
+          return hay.includes(q);
+        })
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+
+      const bytes = new Blob([JSON.stringify(recipes)]).size;
+      document.getElementById("storageInfo").textContent =
+        `共 ${recipes.length} 份食谱 · 本地占用约 ${(bytes / 1024).toFixed(1)} KB`;
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">还没有匹配的食谱，点右上角「+ 新建食谱」开始记录吧。</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((r) => {
+        const latest = getLatestVersion(r);
+        const cover = (latest?.photos && latest.photos[0]) ||
+          r.versions.slice().reverse().find((v) => v.photos && v.photos.length)?.photos?.[0];
+        return `
+          <article class="card" data-id="${r.id}">
+            <div class="card-cover">
+              ${cover ? `<img src="${cover}" alt="${escapeHtml(r.title)}" />` : `<span>暂无照片 · 轻点记录</span>`}
+            </div>
+            <div class="card-body">
+              <div class="card-top">
+                <h3>${escapeHtml(r.title)}</h3>
+                <span class="badge">${escapeHtml(latest?.label || "v1.0")}</span>
+              </div>
+              <div class="tags">
+                <span class="tag">${escapeHtml(r.category)}</span>
+                ${(r.tags || []).slice(0, 3).map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
+              </div>
+              <div class="card-meta">
+                <span>${r.versions.length} 个版本</span>
+                <span>${formatDate(r.updatedAt)}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".card").forEach((el) => {
+        el.addEventListener("click", () => openDetail(el.dataset.id));
+      });
+    }
+
+    function openDetail(id) {
+      const recipe = recipes.find((r) => r.id === id);
+      if (!recipe) return;
+      currentRecipeId = id;
+      activeVersionId = getLatestVersion(recipe).id;
+      document.getElementById("viewShelf").style.display = "none";
+      document.getElementById("viewDetail").style.display = "block";
+      renderDetail();
+    }
+
+    function renderDetail() {
+      const recipe = recipes.find((r) => r.id === currentRecipeId);
+      if (!recipe) return;
+      const ver = recipe.versions.find((v) => v.id === activeVersionId) || getLatestVersion(recipe);
+      activeVersionId = ver.id;
+
+      document.getElementById("detailContainer").innerHTML = `
+        <section class="sheet">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h2>${escapeHtml(recipe.title)}</h2>
+            <span class="badge">${escapeHtml(ver.label)}</span>
+          </div>
+          <div class="tags" style="margin-bottom:10px;">
+            <span class="tag">${escapeHtml(recipe.category)}</span>
+            ${(recipe.tags || []).map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
+          </div>
+          ${ver.photos?.length ? `
+            <div class="photo-strip">
+              ${ver.photos.map((src) => `<img src="${src}" alt="试做照片" />`).join("")}
+            </div>
+          ` : ""}
+          <hr class="dashed-divider" />
+          <h4 style="margin:0 0 6px;">食材与比例</h4>
+          <div class="pre-text">${escapeHtml(ver.ingredients)}</div>
+          <h4 style="margin:14px 0 6px;">做法与火候</h4>
+          <div class="pre-text">${escapeHtml(ver.steps)}</div>
+          <h4 style="margin:14px 0 6px;">试做结果 / 翻车记录 / 调整</h4>
+          <div class="pre-text">${escapeHtml(ver.notes || "暂无记录")}</div>
+        </section>
+
+        <aside class="sheet">
+          <h3 style="margin:0 0 12px;">版本时间线（${recipe.versions.length}）</h3>
+          <div class="timeline">
+            ${recipe.versions.slice().reverse().map((v) => `
+              <div class="version-item ${v.id === ver.id ? "active" : ""}" data-vid="${v.id}">
+                <div class="version-head">
+                  <span>${escapeHtml(v.label)}</span>
+                  <span style="font-size:0.78rem;color:var(--muted);font-weight:400;">${formatDate(v.createdAt)}</span>
+                </div>
+                <div style="font-size:0.84rem;color:var(--muted);margin-top:4px;">
+                  ${escapeHtml((v.notes || v.ingredients).slice(0, 56))}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </aside>
+      `;
+
+      document.querySelectorAll(".version-item").forEach((el) => {
+        el.addEventListener("click", () => {
+          activeVersionId = el.dataset.vid;
+          renderDetail();
+        });
+      });
+    }
+
+    function openModal(mode) {
+      modalMode = mode;
+      draftPhotos = [];
+      document.getElementById("fPhotos").value = "";
+      document.getElementById("formPhotoPreview").innerHTML = "";
+
+      const recipe = recipes.find((r) => r.id === currentRecipeId);
+      const currentVer = recipe?.versions.find((v) => v.id === activeVersionId) || recipe && getLatestVersion(recipe);
+
+      if (mode === "create") {
+        document.getElementById("modalTitle").textContent = "新建食谱";
+        document.getElementById("titleField").style.display = "block";
+        document.getElementById("metaRow").style.display = "grid";
+        document.getElementById("versionLabelField").style.display = "none";
+        document.getElementById("fTitle").value = "";
+        document.getElementById("fTags").value = "";
+        document.getElementById("fIngredients").value = "";
+        document.getElementById("fSteps").value = "";
+        document.getElementById("fNotes").value = "";
+      } else if (mode === "iterate") {
+        const nextNum = (recipe.versions.length + 1);
+        document.getElementById("modalTitle").textContent = `基于「${recipe.title}」生成新版本`;
+        document.getElementById("titleField").style.display = "none";
+        document.getElementById("metaRow").style.display = "none";
+        document.getElementById("versionLabelField").style.display = "block";
+        document.getElementById("fVersionLabel").value = `v1.${nextNum - 1} 调整版`;
+        document.getElementById("fIngredients").value = currentVer.ingredients;
+        document.getElementById("fSteps").value = currentVer.steps;
+        document.getElementById("fNotes").value = "";
+        draftPhotos = [...(currentVer.photos || [])];
+        renderPhotoPreview();
+      } else if (mode === "edit") {
+        document.getElementById("modalTitle").textContent = `微调当前版本（${currentVer.label}）`;
+        document.getElementById("titleField").style.display = "block";
+        document.getElementById("metaRow").style.display = "grid";
+        document.getElementById("versionLabelField").style.display = "block";
+        document.getElementById("fTitle").value = recipe.title;
+        document.getElementById("fCategory").value = recipe.category;
+        document.getElementById("fTags").value = (recipe.tags || []).join(", ");
+        document.getElementById("fVersionLabel").value = currentVer.label;
+        document.getElementById("fIngredients").value = currentVer.ingredients;
+        document.getElementById("fSteps").value = currentVer.steps;
+        document.getElementById("fNotes").value = currentVer.notes || "";
+        draftPhotos = [...(currentVer.photos || [])];
+        renderPhotoPreview();
+      }
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function renderPhotoPreview() {
+      document.getElementById("formPhotoPreview").innerHTML = draftPhotos
+        .map((src) => `<img src="${src}" alt="预览" />`)
+        .join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    document.getElementById("fPhotos").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        const dataUrl = await compressImage(file);
+        draftPhotos.push(dataUrl);
+      }
+      renderPhotoPreview();
+    });
+
+    document.getElementById("recipeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const now = Date.now();
+      const ingredients = document.getElementById("fIngredients").value.trim();
+      const steps = document.getElementById("fSteps").value.trim();
+      const notes = document.getElementById("fNotes").value.trim();
+
+      if (modalMode === "create") {
+        const tags = document.getElementById("fTags").value
+          .split(/[,，\s]+/).map((t) => t.trim()).filter(Boolean);
+        const newRecipe = {
+          id: uid(),
+          title: document.getElementById("fTitle").value.trim(),
+          category: document.getElementById("fCategory").value,
+          tags,
+          updatedAt: now,
+          versions: [{
+            id: uid(),
+            label: "v1.0 初次记录",
+            createdAt: now,
+            ingredients,
+            steps,
+            notes,
+            photos: draftPhotos
+          }]
+        };
+        await putRecipe(newRecipe);
+        recipes.push(newRecipe);
+        currentRecipeId = newRecipe.id;
+        activeVersionId = newRecipe.versions[0].id;
+      } else {
+        const recipe = recipes.find((r) => r.id === currentRecipeId);
+        if (!recipe) return;
+        const label = document.getElementById("fVersionLabel").value.trim() || `v${recipe.versions.length + 1}.0`;
+        if (modalMode === "iterate") {
+          const newVer = { id: uid(), label, createdAt: now, ingredients, steps, notes, photos: draftPhotos };
+          recipe.versions.push(newVer);
+          activeVersionId = newVer.id;
+        } else {
+          recipe.title = document.getElementById("fTitle").value.trim();
+          recipe.category = document.getElementById("fCategory").value;
+          recipe.tags = document.getElementById("fTags").value
+            .split(/[,，\s]+/).map((t) => t.trim()).filter(Boolean);
+          const ver = recipe.versions.find((v) => v.id === activeVersionId) || getLatestVersion(recipe);
+          ver.label = label;
+          ver.ingredients = ingredients;
+          ver.steps = steps;
+          ver.notes = notes;
+          ver.photos = draftPhotos;
+        }
+        recipe.updatedAt = now;
+        await putRecipe(recipe);
+      }
+
+      document.getElementById("modalBackdrop").classList.remove("open");
+      if (document.getElementById("viewDetail").style.display !== "none") {
+        renderDetail();
+      }
+      renderShelf();
+    });
+
+    document.getElementById("btnNewRecipe").addEventListener("click", () => openModal("create"));
+    document.getElementById("btnIterateVersion").addEventListener("click", () => openModal("iterate"));
+    document.getElementById("btnEditCurrentVersion").addEventListener("click", () => openModal("edit"));
+    document.getElementById("btnCancelModal").addEventListener("click", () => {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    });
+
+    document.getElementById("btnBackShelf").addEventListener("click", () => {
+      document.getElementById("viewDetail").style.display = "none";
+      document.getElementById("viewShelf").style.display = "block";
+      renderShelf();
+    });
+
+    document.getElementById("btnDeleteRecipe").addEventListener("click", async () => {
+      const recipe = recipes.find((r) => r.id === currentRecipeId);
+      if (!recipe) return;
+      if (!confirm(`确定删除「${recipe.title}」及其全部版本记录吗？`)) return;
+      await deleteRecipeById(recipe.id);
+      recipes = recipes.filter((r) => r.id !== recipe.id);
+      document.getElementById("viewDetail").style.display = "none";
+      document.getElementById("viewShelf").style.display = "block";
+      renderShelf();
+    });
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ exportedAt: Date.now(), recipes }, null, 2)], {
+        type: "application/json"
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `暖食手账备份_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btnImport").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const list = Array.isArray(parsed.recipes) ? parsed.recipes : [];
+        for (const r of list) {
+          if (r?.id && r?.title && Array.isArray(r?.versions)) {
+            await putRecipe(r);
+          }
+        }
+        recipes = await getAllRecipes();
+        renderShelf();
+        alert(`已导入 ${list.length} 份食谱备份。`);
+      } catch {
+        alert("备份文件格式不正确，导入失败。");
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("searchInput").addEventListener("input", renderShelf);
+    document.getElementById("categoryFilter").addEventListener("change", renderShelf);
+
+    (async function init() {
+      db = await openDB();
+      await seedIfEmpty();
+      renderShelf();
+    })();
+  </script>
+</body>
+</html>
